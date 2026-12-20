@@ -1,8 +1,9 @@
 # FAVAR-BBE-FRED-MD
 
 A replication of the factor-augmented VAR of **Bernanke, Boivin & Eliasz (2005)** in Python, using the
-**FRED-MD** monthly database (McCracken & Ng 2016) and a combined real-time database of every FRED-MD vintage
-from 1999-08 to 2025-12.
+**FRED-MD** monthly database (McCracken & Ng 2016). The data come from
+[fredmd-realtime](https://github.com/mandarpriya/fredmd-realtime), a package with every FRED-MD vintage since
+1999-08; the replication uses vintage 2025-12.
 
 ## Contents
 
@@ -11,11 +12,6 @@ from 1999-08 to 2025-12.
 | `01_explore.ipynb` | Setup check: loads one vintage as a transformed panel |
 | `02_factors.ipynb` | Step 1: principal-component factors, number of factors (scree, Bai–Ng), interpretation |
 | `03_favar.ipynb` | Step 2: BBE identification (slow/fast series), VAR(13) on [F, FFR], impulse responses to a 25 bp funds-rate shock with bootstrap bands |
-| `fredmd_rt.py` | Loader: `load_vintage`, `transform` (FRED-MD tcodes), `remove_outliers`, `vintage_panel` |
-| `build_fredmd_vintages.py` | Rebuilds the vintage database from the raw FRED-MD vintage CSVs |
-| `fredmd_vintages/` | The vintage database: long Parquet table (vintage, date, series, series_orig, value), 317 vintages, 25.4 M rows |
-| `fredmd_series_table.csv` | Every harmonised series: tcode, vintages present, renamed predecessors, notes on breaks |
-| `fredmd_vintage_summary.csv` | One row per vintage: number of series, first and last observation |
 | `factors_pc_bbe_sample.csv`, `panel_std_bbe_sample.parquet` | Outputs of notebook 02 |
 | `favar_factors_K3.csv`, `favar_irf_K3.csv` | Outputs of notebook 03 (identified factors; responses with 90 % bands) |
 
@@ -24,35 +20,17 @@ from 1999-08 to 2025-12.
 ```bash
 python3.14 -m venv .venv          # Python 3.12+ works too
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.txt   # includes fredmd-realtime from GitHub
 ```
 
 Then open the notebooks in VS Code or Jupyter with the `.venv` kernel and run them in order.
 
-## The vintage database
+## Data
 
-Each FRED-MD vintage keeps its full history from 1959, so the database lets you rebuild exactly what was known at
-any month since 1999-08:
-
-```python
-import fredmd_rt
-raw = fredmd_rt.load_vintage("2008-09")     # levels as published in September 2008
-X   = fredmd_rt.vintage_panel("2008-09")    # transformed by tcode, outliers removed
-```
-
-Harmonisation across vintages: series that FRED-MD renamed carry their current name (`series_orig` keeps the
-published one; e.g. PPIFGS → WPSFD49207, AMBSL → BOGMBASE, VXOCLSx → VIXCLSx), and CLAIMSx in the historical
-vintages (published in thousands) is multiplied by 1000. All other values are as published. Level breaks across
-vintages (base-year changes, AMBSL in billions vs BOGMBASE in millions, VXO vs VIX) are listed in
-`fredmd_series_table.csv`; they cancel once series are transformed within a vintage.
-
-To rebuild the database from the downloads on the
-[FRED-MD page](https://research.stlouisfed.org/econ/mccracken/fred-databases/):
-
-```bash
-python build_fredmd_vintages.py --historical "path/to/Historical FRED-MD Vintages Final" \
-                                --realtime  "path/to/Historical vintages of FRED-MD 2015-01 to 2025-12"
-```
+All data come from the [fredmd-realtime](https://github.com/mandarpriya/fredmd-realtime) package (installed by
+`requirements.txt`): every monthly FRED-MD vintage since 1999-08, harmonised across vintages, with the loader the
+notebooks use (`load_vintage`, `transform`, `remove_outliers`, `vintage_panel`, `tcodes`). See its README for what
+was harmonised and how to rebuild or update the database.
 
 ## Replication choices
 
@@ -75,7 +53,7 @@ python build_fredmd_vintages.py --historical "path/to/Historical FRED-MD Vintage
 * Bai, J. & Ng, S. (2002). Determining the number of factors in approximate factor models. *Econometrica* 70(1),
   191–221.
 
-## Data
+## Data source
 
-The vintage files are from FRED-MD, published by the Federal Reserve Bank of St. Louis. Some series come from
-third-party sources (for example Moody's, S&P and the ISM) with their own terms of use; see the FRED-MD page.
+FRED-MD is published by the Federal Reserve Bank of St. Louis. Some series come from third-party sources (for
+example Moody's, S&P and the ISM) with their own terms of use; see the FRED-MD page.
